@@ -47,11 +47,18 @@ Rationale:
 ### Quick Start
 
 ```bash
-python3 forecast.py
+make install    # Install dependencies
+make forecast   # Generate submission.csv
+```
+
+Or run directly:
+
+```bash
+python3 src/forecast.py
 ```
 
 This will:
-1. Load data from `data/` directory
+1. Load data from `data/raw/` directory
 2. Detect regime changes (especially HOMECARE_1_DETERGENT)
 3. Generate 28-day forecasts for all 60 series
 4. Save `submission.csv`
@@ -59,7 +66,13 @@ This will:
 ### Validation
 
 ```bash
-python3 validate_format.py --submission submission.csv
+make validate
+```
+
+Or run directly:
+
+```bash
+python3 src/validate_format.py --submission submission.csv
 ```
 
 Expected output:
@@ -82,11 +95,11 @@ ELECTRONICS_1_CHARGER_MH_1_validation,12.053,12.333,...,10.556
 ## Data Dictionary
 
 ### Input Files
-- `data/sales_train.csv`: 1,913 days of daily unit sales (60 series)
-- `data/calendar.csv`: Day index → date, weekday, events, state (SNAP) flags
-- `data/sell_prices.csv`: Weekly prices by item-store
-- `data/vendor_signal.csv`: Vendor demand forecast (d_1 to d_1941, includes horizon)
-- `data/market_signal.csv`: Market index (d_1 to d_1913, historical only, NOT used)
+- `data/raw/sales_train.csv`: 1,913 days of daily unit sales (60 series)
+- `data/raw/calendar.csv`: Day index → date, weekday, events, state (SNAP) flags
+- `data/raw/sell_prices.csv`: Weekly prices by item-store
+- `data/raw/vendor_signal.csv`: Vendor demand forecast (d_1 to d_1941, includes horizon)
+- `data/raw/market_signal.csv`: Market index (d_1 to d_1913, historical only, NOT used)
 
 ### Output
 - `submission.csv`: 28-day forecast for d_1914-d_1941
@@ -120,26 +133,36 @@ Expected Range:
 
 ```
 .
-├── forecast.py              # Main forecasting pipeline
-├── validate_format.py       # Format validator (provided)
-├── submission.csv           # Output forecast
-├── data/
-│   ├── sales_train.csv
-│   ├── calendar.csv
-│   ├── sell_prices.csv
-│   ├── vendor_signal.csv
-│   ├── market_signal.csv
-│   └── data_dictionary.md
-├── INVESTIGATION_PHASE1.md  # Data audit findings
-├── PLANNING_PHASE2.md       # Modelling decisions
-└── README.md                # This file
+├── README.md                          # Quick start & overview
+├── Makefile                           # Build commands (install, forecast, validate, clean)
+├── requirements.txt                   # Python dependencies
+├── submission.csv                     # Output forecast (generated)
+├── TECHNICAL_DECISION_LOG.md         # Answers to Q1-Q7 (data judgement, decisions)
+├── INVESTIGATION_PHASE1.md           # Data audit findings (Phase 1 chat export)
+├── PLANNING_PHASE2.md                # Modelling decisions (Phase 2 chat export)
+│
+├── src/
+│   ├── forecast.py                   # Main forecasting pipeline
+│   └── validate_format.py            # Format validator
+│
+└── data/
+    └── raw/
+        ├── sales_train.csv           # Historical daily sales (60 series × 1,913 days)
+        ├── calendar.csv              # Calendar features & events
+        ├── sell_prices.csv           # Weekly prices by item-store
+        ├── vendor_signal.csv         # Vendor forecasts (1,913+ days)
+        ├── market_signal.csv         # Market index (historical only)
+        ├── sample_submission.csv     # Sample format reference
+        ├── data_dictionary.md        # Data documentation
+        └── olympics.json             # Challenge metadata
 ```
 
 ## Notes
 
-- Reproducible: Run `python3 forecast.py` to regenerate `submission.csv` from raw data
-- No hyperparameter tuning: Fixed parameters chosen conservatively to avoid overfitting to 1,913-day history
-- Pure Python: Pandas + NumPy only; no ML library dependencies to avoid OpenMP/system-level issues
+- **Reproducible**: Run `make forecast` to regenerate `submission.csv` from raw data
+- **One command**: Full pipeline = `make install && make forecast`
+- **No hyperparameter tuning**: Fixed parameters chosen conservatively to avoid overfitting to 1,913-day history
+- **Pure Python**: Pandas + NumPy only; no ML library dependencies to avoid OpenMP/system-level issues
 
 ---
 

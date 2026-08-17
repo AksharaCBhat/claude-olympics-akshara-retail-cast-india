@@ -15,10 +15,10 @@ warnings.filterwarnings('ignore')
 def load_data():
     """Load all input files."""
     print("[1/8] Loading data...")
-    sales = pd.read_csv('data/sales_train.csv')
-    calendar = pd.read_csv('data/calendar.csv')
-    prices = pd.read_csv('data/sell_prices.csv')
-    vendor_signal = pd.read_csv('data/vendor_signal.csv')
+    sales = pd.read_csv('data/raw/sales_train.csv')
+    calendar = pd.read_csv('data/raw/calendar.csv')
+    prices = pd.read_csv('data/raw/sell_prices.csv')
+    vendor_signal = pd.read_csv('data/raw/vendor_signal.csv')
 
     # Extract day columns as numeric
     day_cols = sorted([col for col in sales.columns if col.startswith('d_')])
