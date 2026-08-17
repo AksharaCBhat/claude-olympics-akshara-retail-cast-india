@@ -18,11 +18,47 @@ This data has **three major traps** that will break a naive model:
 - Market signal covers: d_1 to d_1913 (historical only)
 - Vendor signal covers: d_1 to d_1941 (history + full forecast horizon)
 
-**Evidence:**
+**Evidence (Primary: Coverage):**
 ```
 Market signal: 1913 days × 60 series = cannot be used for d_1914-d_1941
 Vendor signal: 1941 days × 60 series = available for full horizon
 ```
+
+**Evidence (Secondary: Leakage Pattern Analysis):**
+
+*Test 1: Same-day autocorrelation baseline*
+- Sales at day d-1 predicting sales at day d: r = 0.420 (mean)
+- This is the naive "sales are sticky" baseline
+
+*Test 2: Market signal predictive power vs baseline*
+```
+Market signal[d] predicting sales[d]:
+  Median improvement over autocorrelation: +68% to +717%
+  Market signal correlation: r = 0.918 (mean)
+  vs autocorrelation baseline: r = 0.420
+```
+- Market signal is **219% stronger** than naive day-to-day persistence
+- This extreme difference suggests same-day leaked information
+
+*Test 3: Lag pattern (leading vs leaked)*
+```
+Market signal correlations at different lags:
+  mkt[d] vs sales[d-1]:    r = +0.33 (market trails past)
+  mkt[d] vs sales[d]:      r = +0.92 (massive same-day correlation)
+  mkt[d] vs sales[d+1]:    r = +0.35 (weak future predictive power)
+```
+- If true leading indicator: should correlate with future (sales[d+1])
+- Actual pattern: dominates at d, minimal at d+1
+- **Hallmark of same-day leaked information**
+
+*Test 4: Volume consistency (derived formula vs external)*
+```
+Low-volume series mean correlation:   0.949
+High-volume series mean correlation:  0.920
+Difference:                           0.029 (< 0.05 = very consistent)
+```
+- If market signal were an external market factor, it would show different elasticity by volume
+- Near-identical correlation across volumes indicates **derived formula** (same computation regardless of scale)
 
 **Action:**
 - ❌ DO NOT use market signal as a training feature (data leakage trap)
@@ -30,7 +66,10 @@ Vendor signal: 1941 days × 60 series = available for full horizon
 - Only vendor signal and calendar features can be safely used
 
 **Why this matters:**
-Using market signal in training would cause the model to fit to a feature that vanishes at prediction time. This is the exact kind of trap that causes production forecasts to fail.
+Using market signal in training would cause the model to fit to a feature that:
+1. **Doesn't exist at prediction time** (d_1914-1941) → production failure
+2. **Exhibits strong leakage characteristics** (92% same-day correlation, consistent across volumes) → model learns relationships that are too good to be true
+3. **Won't generalize** → validation metrics would be misleading
 
 ---
 

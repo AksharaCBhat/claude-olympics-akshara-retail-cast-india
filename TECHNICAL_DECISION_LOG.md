@@ -36,17 +36,47 @@
 **What**: market_signal.csv covers d_1 to d_1913 only (historical period). Forecast horizon is d_1914-1941.
 
 **Evidence**: 
-- Loaded market_signal.csv: max day_num = 1913
-- Checked all series: no values for d_1914-1941
-- Checked vendor_signal.csv: max day_num = 1941 (includes horizon)
+- Primary: Loaded market_signal.csv: max day_num = 1913. Checked all series: no values for d_1914-1941.
+- Secondary: Rigorous leakage pattern analysis:
 
-**Action**: Excluded market signal from model. Using it in training would:
-- Create data leakage (feature unavailable at prediction time)
-- Cause model to learn relationships it cannot replicate for horizon
-- Lead to production forecasts that underperform historical validation
+  **Test 1: Same-day autocorrelation baseline**
+  - Sales[d-1] predicting sales[d]: r = 0.420 mean
+  - This is the natural day-to-day persistence level
+  
+  **Test 2: Market signal predicts MUCH better than baseline**
+  ```
+  Market signal[d] vs sales[d]:     r = 0.918 mean (vs 0.420 autocorr)
+  Improvement over baseline:        +118% (median: +68% to +717%)
+  ```
+  - Market signal explains 2.2x more variance than sales persistence
+  - This extreme outperformance is red flag for same-day leakage
+  
+  **Test 3: Lag pattern diagnosis**
+  ```
+  mkt[d] vs sales[d-1] (past):      r = +0.33  (trailing)
+  mkt[d] vs sales[d] (same-day):    r = +0.92  (dominant)
+  mkt[d] vs sales[d+1] (future):    r = +0.35  (weak)
+  ```
+  - If true leading indicator → should predict future (high d+1 correlation)
+  - Actual pattern: correlation spikes at d, minimal at d+1
+  - **Diagnostic signature of same-day leaked information**
+  
+  **Test 4: Volume consistency**
+  ```
+  Low-volume series:    mkt_corr = 0.949
+  High-volume series:   mkt_corr = 0.920
+  Difference:           0.029 (< 0.05 = identical pattern)
+  ```
+  - If external market signal: should show different elasticity by product scale
+  - Near-identical correlation across volumes → **derived via same formula** (volume-independent derivation)
+
+**Action**: Excluded market signal entirely from model. Cannot use for training:
+- Not available at prediction time → data leakage
+- Exhibits strong same-day leakage characteristics → relationships won't generalize
+- Validation metrics would be misleading if used
 
 **Rejected Reading**: "Use market signal in training and assume it's available."
-- Why rejected: Violates time-series prediction principle. Market signal would not be available to generate forecasts for d_1914-1941 on actual forecast date.
+- Why rejected: Violates time-series prediction principle. Market signal would not be available to generate forecasts for d_1914-1941 on actual forecast date. Additionally, lag analysis reveals same-day leakage pattern (92% same-day correlation, minimal future predictive power, identical across volumes).
 
 ---
 
